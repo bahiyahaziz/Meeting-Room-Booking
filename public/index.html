@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Room Booking System</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#00ab4e;--ink:#10223a;--soft:#4a5b70;--line:#cbd7e2;--pale:#e3f5ea;--off:#eef0f3;--orange:#ff7a1a;--red:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);padding:28px max(16px,5vw) 100px}
+header>div,main{max-width:1080px;margin:auto}
+.logo{padding:16px max(16px,5vw)}
+.logo>div{max-width:1080px;margin:auto}
+.logo img{display:block;width:min(260px,70%);height:auto;margin:0}
+h1{font:600 clamp(30px,5vw,46px)/1.05 Outfit,sans-serif;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:64ch}
+main{padding:0 max(16px,env(safe-area-inset-left)) 56px;margin-top:-72px}
+form{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+section{padding:24px}
+section+section{border-left:1px solid var(--line)}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend,label.l{display:block;font-weight:600;padding:0;margin-bottom:8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.opt{min-height:48px;border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:8px 14px;text-align:left}
+.opt:hover:enabled{border-color:var(--ink)}
+.opt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.opt:disabled{background:var(--off);border-color:var(--off);color:#5d6877}
+#rooms .empty{grid-column:1/-1}
+#rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#slots{display:grid;gap:8px}
+#slots .opt{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#slots .opt:disabled span:first-child{text-decoration:line-through}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.nav b{font:600 20px Outfit,sans-serif}
+.nav button{width:44px;height:44px;border:1.5px solid var(--line);border-radius:9px;background:#fff;font-size:20px}
+.nav button:disabled{opacity:.35}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#cal>span{text-align:center;font-size:13px;color:var(--soft);padding:4px 0}
+.day{height:54px;border:0;border-radius:8px;background:var(--pale);padding:4px 0;line-height:1.2;font-weight:600}
+.day small{display:block;font-size:13px;font-weight:400}
+.day:hover:enabled{background:#b9e5ca}
+.day:disabled{background:none;color:#69778a;font-weight:400}
+.day.full{background:var(--off)}
+.day[aria-pressed=true]:enabled{background:var(--orange)}
+#hint{margin:10px 0 0;color:var(--soft);font-size:14px;min-height:21px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{margin-bottom:14px}
+input,select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:9px 12px}
+textarea{min-height:76px;resize:vertical;display:block}
+#go{width:100%;min-height:52px;border:0;border-radius:9px;background:var(--orange);font-weight:600}
+#go:disabled{background:var(--off);color:#5d6877}
+#msg{color:var(--red);font-weight:500;margin:0 0 12px}
+#msg:empty{display:none}
+.empty{margin:0;padding:14px;border:1.5px dashed var(--line);border-radius:9px;color:var(--soft)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px}
+.card h2{font:600 30px/1.1 Outfit,sans-serif;margin:0 0 14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:0 0 20px}
+dt{color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:640px){form{grid-template-columns:minmax(0,1fr)}section{padding:18px 16px}section+section{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:400px){.two{grid-template-columns:1fr;gap:0}}
+</style>
+</head>
+<body>
+<div class="logo"><div><img alt="Radicare (M) Sdn. Bhd., Reg. No: 199401000385 (286063-T)" src="logo.png" width="600" height="240"></div></div>
+<header><div>
+  <h1 id="title">Meeting Room Booking System</h1>
+  <p id="rules">Monday to Friday only, except public holidays. Please book 3 days in advance. You will receive an email with the booking result. To cancel a booking, contact Admin Executive.</p>
+</div></header>
+<main>
+  <div class="card" id="load" role="status">Loading available times…</div>
+  <form id="form" hidden novalidate>
+    <section>
+      <div class="f" style="margin-bottom:22px"><label class="l" for="subsidiary">Subsidiary</label><select id="subsidiary"></select></div>
+      <fieldset><legend>Room</legend><div id="rooms"></div></fieldset>
+      <fieldset style="margin:0"><legend>Date</legend>
+        <div class="nav"><button type="button" id="prev" aria-label="Previous month">‹</button><b id="month" aria-live="polite"></b><button type="button" id="next" aria-label="Next month">›</button></div>
+        <div id="cal"></div><p id="hint"></p>
+      </fieldset>
+    </section>
+    <section>
+      <fieldset><legend id="tl">Time</legend><div id="slots"></div></fieldset>
+      <div class="two">
+        <div class="f"><label class="l" for="name">Full name</label><input id="name" autocomplete="name" maxlength="100"></div>
+        <div class="f"><label class="l" for="staffId">Staff ID</label><input id="staffId" maxlength="40"></div>
+      </div>
+      <div class="f"><label class="l" for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="120"></div>
+      <div class="f"><label class="l" for="purpose">Purpose</label><select id="purpose"></select></div>
+      <div class="f"><label class="l" for="remarks">Remarks (optional)</label><textarea id="remarks" maxlength="500"></textarea></div>
+      <p id="msg" role="alert"></p>
+      <button id="go">Send request</button>
+    </section>
+  </form>
+  <div class="card" id="done" hidden tabindex="-1">
+    <h2>Request sent, waiting for approval</h2><dl id="sum"></dl><p id="mail"></p>
+    <button type="button" class="opt" id="again">Make another request</button>
+  </div>
+</main>
+<script src="config.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  let S, sub = '', room = '', date = '', time = '', month, sending = false;
+
+  const utc = iso => new Date(iso + 'T00:00:00Z');
+  const long = iso => { const d = utc(iso); return DAYS[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  // Pelayan ialah Google Apps Script. Jenis text/plain mengelakkan semakan CORS yang tidak disokongnya.
+  const call = async (fn, arg, ok, bad) => {
+    let v;
+    try {
+      const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, arg }) });
+      v = await r.json();
+      if (!r.ok || v.error) throw new Error(v.error || r.status);
+    } catch (e) { console.error(e); return bad(e); }
+    ok(v);
+  };
+
+  // Slot bertindih dikira penuh: contohnya 8.30am-5.00pm menutup semua slot lain.
+  const free = (d, s) => !S.busy.some(b => b[0] === d && b[1] === room && (!S.separate || !b[4] || b[4] === sub) && b[2] < s[2] && s[1] < b[3]);
+  const openCount = d => S.slots.filter(s => free(d, s)).length;
+  const closed = d => {
+    const w = utc(d).getUTCDay();
+    if (w === 0 || w === 6) return 'Weekend';
+    if (S.holidays[d]) return S.holidays[d];
+    if (d < S.minDate) return 'Too soon';
+    if (d > S.maxDate) return 'Not open';
+    return '';
+  };
+
+  function draw() {
+    if (!room || date && (closed(date) || !openCount(date))) date = '';
+    if (!date || (time && !free(date, S.slots.find(s => s[0] === time)))) time = '';
+
+    $('rooms').replaceChildren(...(sub ? S.rooms[sub].map(r => {
+      const b = el('button', { type: 'button', className: 'opt', textContent: r, onclick: () => { room = r; keep(b, 'rooms'); } });
+      b.setAttribute('aria-pressed', r === room);
+      return b;
+    }) : [el('p', { className: 'empty', textContent: 'Choose a subsidiary first.' })]));
+
+    const [y, m] = month.split('-').map(Number);
+    $('month').textContent = MONTHS[m - 1] + ' ' + y;
+    $('prev').disabled = month <= S.today.slice(0, 7);
+    $('next').disabled = month >= S.maxDate.slice(0, 7);
+    const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+    const cells = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(t => el('span', { textContent: t }));
+    for (let i = 0; i < lead; i++) cells.push(el('i', {}));
+    const hol = [];
+    for (let n = 1; n <= new Date(Date.UTC(y, m, 0)).getUTCDate(); n++) {
+      const d = month + '-' + String(n).padStart(2, '0'), why = closed(d), left = why ? 0 : openCount(d);
+      if (S.holidays[d]) hol.push(n + ' ' + MONTHS[m - 1].slice(0, 3) + ': ' + S.holidays[d]);
+      const note = why || !room ? '' : left === 0 ? 'Full' : left < S.slots.length ? left + ' left' : '';
+      const b = el('button', { type: 'button', className: 'day' + (!why && !left ? ' full' : ''), disabled: !left || !room, onclick: () => { date = d; keep(b, 'cal'); } }, String(n));
+      if (note) b.append(el('small', { textContent: note }));
+      b.setAttribute('aria-label', long(d) + ', ' + (why || !room ? why || 'choose a room first' : (left ? left + ' times available' : 'fully booked')));
+      b.setAttribute('aria-pressed', d === date);
+      cells.push(b);
+    }
+    $('cal').replaceChildren(...cells);
+    $('hint').textContent = !room ? 'Choose a ' + (sub ? 'room' : 'subsidiary and room') + ' to see the available dates.' : hol.length ? 'Public holiday: ' + hol.join('; ') : '';
+
+    $('tl').textContent = date ? 'Time on ' + long(date) : 'Time';
+    $('slots').replaceChildren(...(date ? S.slots.map(s => {
+      const ok = free(date, s);
+      const b = el('button', { type: 'button', className: 'opt', disabled: !ok, onclick: () => { time = s[0]; keep(b, 'slots'); } },
+        el('span', { textContent: s[0] }), el('span', { textContent: ok ? 'Available' : 'Booked' }));
+      b.setAttribute('aria-pressed', s[0] === time);
+      return b;
+    }) : [el('p', { className: 'empty', textContent: (room ? 'Choose a date' : 'Choose a room and date') + ' to see the available times.' })]));
+  }
+  // Kekalkan fokus papan kekunci selepas dilukis semula.
+  function keep(b, box) { const i = [...$(box).children].indexOf(b); $('msg').textContent = ''; draw(); $(box).children[i].focus(); }
+
+  function shift(n) { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); draw(); }
+  // Tukar subsidiary: bilik perlu dipilih semula.
+  $('subsidiary').onchange = () => { sub = $('subsidiary').value; room = ''; $('msg').textContent = ''; draw(); };
+  $('prev').onclick = () => shift(-1);
+  $('next').onclick = () => shift(1);
+
+  function busy(on) { sending = on; $('go').disabled = on; $('go').textContent = on ? 'Sending…' : 'Send request'; }
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    if (sending) return;
+    const f = { room, date, time };
+    for (const k of ['name', 'staffId', 'subsidiary', 'email', 'purpose', 'remarks']) f[k] = $(k).value.trim();
+    const need = !sub ? ['subsidiary', 'Please choose a subsidiary.'] : !room ? 'Please choose a room.' : !date ? 'Please choose a date.' : !time ? 'Please choose a time.' : !f.name ? ['name', 'Please enter your full name.'] :
+      !f.staffId ? ['staffId', 'Please enter your staff ID.'] : !f.email || !$('email').checkValidity() ? ['email', 'Please enter a valid email address.'] :
+      !f.purpose ? ['purpose', 'Please choose a purpose.'] : '';
+    $('msg').textContent = Array.isArray(need) ? need[1] : need;
+    if (need) { if (Array.isArray(need)) $(need[0]).focus(); return; }
+    busy(true);
+    call('book', f, r => {
+      busy(false);
+      if (r.state) S = r.state;
+      if (!r.ok) { draw(); $('msg').textContent = r.message; return; }
+      const rows = [['Booking ID', r.id], ['Subsidiary', f.subsidiary], ['Room', f.room], ['Date', long(f.date)], ['Time', f.time], ['Name', f.name]];
+      $('sum').replaceChildren(...rows.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
+      $('mail').textContent = r.mailed ? 'This time is held for you. The result will be sent to ' + f.email + '.' : 'Your request is saved and this time is held for you, but the email could not be sent. Please note your booking ID and check with Admin Executive.';
+      date = time = ''; $('purpose').value = $('remarks').value = ''; draw();
+      $('form').hidden = true; $('done').hidden = false; $('done').focus();
+    }, () => { busy(false); $('msg').textContent = 'We could not confirm that your request was saved. Refresh the page and check whether the time is now booked before trying again.'; });
+  };
+  $('again').onclick = () => { $('done').hidden = true; $('form').hidden = false; };
+
+  // Kemas kini slot apabila pengguna kembali ke halaman ini.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && S && !sending) call('getState', undefined, s => { if (!sending) { S = s; draw(); } }, () => {});
+  });
+
+  if (!/^https:/.test(API_URL)) $('load').textContent = 'The booking system is not connected yet. Add the Apps Script link in config.js.';
+  else call('getState', undefined, s => {
+    S = s; month = S.minDate.slice(0, 7);
+    $('title').textContent = S.title;
+    $('rules').textContent = 'Monday to Friday only, except public holidays. Please book ' + S.advance + ' days in advance. You will receive an email with the booking result. To cancel a booking, contact Admin Executive.';
+    for (const [id, list] of [['subsidiary', S.subsidiaries], ['purpose', S.purposes]]) {
+      $(id).replaceChildren(el('option', { value: '', textContent: 'Choose' }), ...list.map(p => el('option', { value: p, textContent: p })));
+    }
+    draw(); $('load').hidden = true; $('form').hidden = false;
+  }, () => { $('load').textContent = 'Could not load the booking system. Please refresh the page. If it still fails, contact Admin Executive.'; });
+}
+</script>
+</body>
+</html>
